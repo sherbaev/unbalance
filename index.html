@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Voltage Unbalance Nomogram · K₂U Calculator</title>
+<title>Номограмма несимметрии напряжения · Калькулятор K₂U</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@400;500;600&family=Albert+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -399,18 +399,19 @@
 
   <header class="banner">
     <div class="titleblock">
-      <span class="eyebrow">Pис. 2 · Power Quality Instrument</span>
-      <h1>Negative-Sequence Voltage <em>Unbalance Nomogram</em></h1>
+      <span class="eyebrow">Рис. 2 · Прибор качества электроэнергии</span>
+      <h1>Номограмма несимметрии напряжения <em>обратной последовательности</em></h1>
       <p class="subtitle">
-        Drag the operating point or enter the three line voltages — the chart resolves <em>K₂U</em> and the phase
-        angle of the negative-sequence component graphically, the way the original Soviet hand-drawn
-        chart does, with iso-curves of constant unbalance and radial lines of constant argument.
+        Перетащите рабочую точку или введите три линейных напряжения — диаграмма графически определяет
+        <em>K₂U</em> и фазовый угол составляющей обратной последовательности, как это делала
+        оригинальная советская диаграмма от руки: изокривые постоянной несимметрии и радиальные
+        линии постоянного аргумента.
       </p>
     </div>
     <div class="meta">
-      <div><strong>Frame</strong> · U<sub>BC</sub>/U<sub>AB</sub> × U<sub>CA</sub>/U<sub>AB</sub></div>
-      <div><strong>Standard</strong> · GOST 32144-2013</div>
-      <div><strong>Limits</strong> · 2 % normal · 4 % max</div>
+      <div><strong>Система</strong> · U<sub>BC</sub>/U<sub>AB</sub> × U<sub>CA</sub>/U<sub>AB</sub></div>
+      <div><strong>Стандарт</strong> · ГОСТ 32144-2013</div>
+      <div><strong>Пределы</strong> · 2 % норма · 4 % макс.</div>
     </div>
   </header>
 
@@ -419,29 +420,29 @@
     <!-- CHART -->
     <div class="chart-card">
       <div class="chart-header">
-        <span>K₂U Polar Nomogram · ABC Sequence</span>
-        <span class="stamp" id="stamp">DRAG · CLICK · TYPE</span>
+        <span>Полярная номограмма K₂U · последовательность ABC</span>
+        <span class="stamp" id="stamp">ТЯНИ · КЛИК · ВВОД</span>
       </div>
-      <svg class="nomogram" id="nomogram" viewBox="0 0 760 760" preserveAspectRatio="xMidYMid meet" aria-label="Voltage unbalance nomogram"></svg>
+      <svg class="nomogram" id="nomogram" viewBox="0 0 760 760" preserveAspectRatio="xMidYMid meet" aria-label="Номограмма несимметрии напряжения"></svg>
     </div>
 
     <!-- PANEL -->
     <div class="panel">
       <div class="card">
-        <h2>Operating Point</h2>
+        <h2>Рабочая точка</h2>
         <div class="readout">
           <div class="cell hero">
-            <div class="label">K₂U · Negative-Sequence</div>
+            <div class="label">K₂U · обратная последовательность</div>
             <div class="value"><span id="k2u-value">2.00</span><span class="unit">%</span></div>
-            <span class="badge ok" id="k2u-badge">within normal limit</span>
+            <span class="badge ok" id="k2u-badge">в пределах нормы</span>
           </div>
           <div class="cell">
-            <div class="label">Phase Angle</div>
+            <div class="label">Фазовый угол</div>
             <div class="value"><span id="angle-value">0.0</span><span class="unit">°</span></div>
           </div>
           <div class="cell">
-            <div class="label">Status</div>
-            <div class="value" style="font-size:14px; padding-top:6px;" id="status-text">Balanced + 2%</div>
+            <div class="label">Статус</div>
+            <div class="value" style="font-size:14px; padding-top:6px;" id="status-text">Симметрия + 2%</div>
           </div>
           <div class="cell">
             <div class="label">U<sub>BC</sub>/U<sub>AB</sub></div>
@@ -455,7 +456,7 @@
       </div>
 
       <div class="card">
-        <h2>Line Voltages (V)</h2>
+        <h2>Линейные напряжения (В)</h2>
         <div class="inputs">
           <div class="input-group">
             <label for="uab">U<sub>AB</sub></label>
@@ -471,34 +472,35 @@
           </div>
         </div>
         <div class="row-buttons">
-          <button class="btn" data-preset="balanced">Balanced</button>
+          <button class="btn" data-preset="balanced">Симметрия</button>
           <button class="btn" data-preset="380-360-370">380/360/370</button>
           <button class="btn" data-preset="400-380-360">400/380/360</button>
-          <button class="btn" data-preset="6kv">6 kV asymm.</button>
-          <button class="btn primary" id="reset-btn">Reset</button>
+          <button class="btn" data-preset="6kv">6 кВ несимм.</button>
+          <button class="btn primary" id="reset-btn">Сброс</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>Legend</h2>
+        <h2>Легенда</h2>
         <div class="legend">
-          <div class="row"><span class="swatch iso"></span> <span>Iso-K₂U curves (constant unbalance, varying angle)</span></div>
-          <div class="row"><span class="swatch rad"></span> <span>Radial lines (constant phase angle of U₂)</span></div>
-          <div class="row"><span class="swatch dot"></span> <span>Operating point (drag to explore)</span></div>
-          <div class="row"><span class="swatch gostNorm"></span> <span>K₂U ≤ 2 % — normally permissible (GOST 32144)</span></div>
-          <div class="row"><span class="swatch gostMax"></span> <span>2 – 4 % — at the limit · &gt; 4 % out of spec</span></div>
+          <div class="row"><span class="swatch iso"></span> <span>Изокривые K₂U (постоянная несимметрия, переменный угол)</span></div>
+          <div class="row"><span class="swatch rad"></span> <span>Радиальные линии (постоянный фазовый угол U₂)</span></div>
+          <div class="row"><span class="swatch dot"></span> <span>Рабочая точка (перетащите для исследования)</span></div>
+          <div class="row"><span class="swatch gostNorm"></span> <span>K₂U ≤ 2 % — нормально допустимо (ГОСТ 32144)</span></div>
+          <div class="row"><span class="swatch gostMax"></span> <span>2 – 4 % — на пределе · &gt; 4 % вне нормы</span></div>
         </div>
       </div>
     </div>
   </div>
 
   <details class="about">
-    <summary>How the chart is built · the maths behind the curves</summary>
+    <summary>Как построена диаграмма · математика кривых</summary>
     <p>
-      With <code>U_AB1 = 1</code> as the positive-sequence reference and <code>U_AB2 = ε · e<sup>jθ</sup></code>
-      the negative-sequence component, the line-voltage moduli follow from the standard symmetrical-components
-      relations <code>U_AB = U₁ + U₂</code>, <code>U_BC = a²U₁ + aU₂</code>, <code>U_CA = aU₁ + a²U₂</code> with
-      <code>a = e<sup>j120°</sup></code>, giving:
+      Принимая <code>U_AB1 = 1</code> за опорное напряжение прямой последовательности, а
+      <code>U_AB2 = ε · e<sup>jθ</sup></code> — за составляющую обратной последовательности,
+      модули линейных напряжений следуют из стандартных соотношений симметричных составляющих
+      <code>U_AB = U₁ + U₂</code>, <code>U_BC = a²U₁ + aU₂</code>, <code>U_CA = aU₁ + a²U₂</code>
+      при <code>a = e<sup>j120°</sup></code>:
     </p>
     <p style="font-family:'JetBrains Mono',monospace; font-size:12px;">
       |U_AB|² = 1 + 2ε·cos(θ) + ε² <br>
@@ -506,17 +508,19 @@
       |U_CA|² = 1 + 2ε·cos(θ + 120°) + ε²
     </p>
     <p>
-      Plotting <code>(|U_BC|/|U_AB|, |U_CA|/|U_AB|)</code> as θ runs 0 → 360° at fixed ε traces an
-      <strong>iso-K₂U curve</strong>. For small ε these are very nearly circles centred on (1, 1); as ε grows
-      they distort into the noticeable ovals of the outer envelope. Sweeping ε at fixed θ traces a
-      <strong>radial line</strong>. Inverse mapping — line voltages → (K₂U, θ) — goes through closing the
-      voltage triangle (<code>U_AB + U_BC + U_CA = 0</code>) and recovering U₁, U₂ from the symmetrical-components
-      transform. Because line voltages always sum to zero, the chart resolves <em>only</em> the negative-sequence
-      factor; zero-sequence (K₀U) needs phase-to-neutral measurements and is out of scope.
+      Построение точки <code>(|U_BC|/|U_AB|, |U_CA|/|U_AB|)</code> при изменении θ от 0 до 360°
+      и фиксированном ε даёт <strong>изокривую K₂U</strong>. При малых ε это почти окружности
+      с центром в (1, 1); с ростом ε они вытягиваются в характерные овалы внешней границы.
+      Изменение ε при фиксированном θ образует <strong>радиальную линию</strong>. Обратное
+      отображение — линейные напряжения → (K₂U, θ) — выполняется через замыкание треугольника
+      напряжений (<code>U_AB + U_BC + U_CA = 0</code>) и восстановление U₁, U₂ преобразованием
+      симметричных составляющих. Поскольку линейные напряжения всегда суммируются в ноль,
+      диаграмма определяет <em>только</em> составляющую обратной последовательности;
+      нулевая последовательность (K₀U) требует измерений фаза-нейтраль и выходит за рамки.
     </p>
   </details>
 
-  <footer class="foot">Built for Coolify · single-file static · no telemetry</footer>
+  <footer class="foot">Сделано для Coolify · один статический файл · без телеметрии</footer>
 </div>
 
 <script>
@@ -835,8 +839,8 @@ function render() {
     k2El.textContent  = '—';
     angEl.textContent = '—';
     badge.className   = 'badge bad';
-    badge.textContent = 'invalid (triangle)';
-    status.textContent = 'voltages cannot form a triangle';
+    badge.textContent = 'недопустимо (треугольник)';
+    status.textContent = 'напряжения не образуют треугольник';
     return;
   }
   const K = result.K2U * 100;
@@ -845,16 +849,16 @@ function render() {
 
   if (K <= 2.0) {
     badge.className = 'badge ok';
-    badge.textContent = 'within normal limit';
-    status.textContent = 'Normal — within 2 % envelope (GOST normally permissible)';
+    badge.textContent = 'в пределах нормы';
+    status.textContent = 'Норма — в пределах 2 % (ГОСТ нормально допустимо)';
   } else if (K <= 4.0) {
     badge.className = 'badge warn';
-    badge.textContent = 'approaching maximum';
-    status.textContent = 'Elevated — between normal (2 %) and max (4 %) limits';
+    badge.textContent = 'приближается к максимуму';
+    status.textContent = 'Повышенная — между нормой (2 %) и максимумом (4 %)';
   } else {
     badge.className = 'badge bad';
-    badge.textContent = 'exceeds GOST 4 % limit';
-    status.textContent = 'Out of spec — exceeds maximally permissible 4 %';
+    badge.textContent = 'превышает 4 % ГОСТ';
+    status.textContent = 'Вне нормы — превышает предельно допустимое 4 %';
   }
 }
 

@@ -1,0 +1,130 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: Рис. 2 · Прибор качества электроэнергии
+      - heading "Номограмма несимметрии напряжения обратной последовательности" [level=1] [ref=e6]:
+        - text: Номограмма несимметрии напряжения
+        - emphasis [ref=e7]: обратной последовательности
+      - paragraph [ref=e8]:
+        - text: Перетащите рабочую точку или введите три линейных напряжения — диаграмма графически определяет
+        - emphasis [ref=e9]: K₂U
+        - text: "и фазовый угол составляющей обратной последовательности, как это делала оригинальная советская диаграмма от руки: изокривые постоянной несимметрии и радиальные линии постоянного аргумента."
+    - generic [ref=e10]:
+      - generic [ref=e11]:
+        - strong [ref=e12]: Система
+        - text: · U
+        - subscript [ref=e13]: BC
+        - text: /U
+        - subscript [ref=e14]: AB
+        - text: × U
+        - subscript [ref=e15]: CA
+        - text: /U
+        - subscript [ref=e16]: AB
+      - generic [ref=e17]:
+        - strong [ref=e18]: Стандарт
+        - text: · ГОСТ 32144-2013
+      - generic [ref=e19]:
+        - strong [ref=e20]: Пределы
+        - text: · 2 % норма · 4 % макс.
+  - generic [ref=e21]:
+    - generic [ref=e22]:
+      - generic [ref=e23]:
+        - generic [ref=e24]: Полярная номограмма K₂U · последовательность ABC
+        - generic [ref=e25]: ТЯНИ · КЛИК · ВВОД
+      - img "Номограмма несимметрии напряжения" [ref=e26]:
+        - generic [ref=e31]:
+          - generic [ref=e32]: "0.84"
+          - generic [ref=e33]: "0.84"
+          - generic [ref=e34]: "0.88"
+          - generic [ref=e35]: "0.88"
+          - generic [ref=e36]: "0.92"
+          - generic [ref=e37]: "0.92"
+          - generic [ref=e38]: "0.96"
+          - generic [ref=e39]: "0.96"
+          - generic [ref=e40]: "1.00"
+          - generic [ref=e41]: "1.00"
+          - generic [ref=e42]: "1.04"
+          - generic [ref=e43]: "1.04"
+          - generic [ref=e44]: "1.08"
+          - generic [ref=e45]: "1.08"
+          - generic [ref=e46]: "1.12"
+          - generic [ref=e47]: "1.12"
+          - generic [ref=e48]: "1.16"
+          - generic [ref=e49]: "1.16"
+          - generic [ref=e50]: U_BC / U_AB
+          - generic [ref=e51]: U_CA / U_AB
+        - generic [ref=e52]:
+          - generic [ref=e54]: 2%
+          - generic [ref=e56]: 4%
+          - generic [ref=e58]: 6%
+          - generic [ref=e60]: 8%
+          - generic [ref=e62]: 10%
+          - generic [ref=e64]: 12%
+          - generic [ref=e66]: 14%
+        - generic [ref=e67]:
+          - generic [ref=e74]: 90°
+          - generic [ref=e85]: 270°
+        - generic [ref=e92]: (1.00, 1.00)
+    - generic [ref=e96]:
+      - generic [ref=e97]:
+        - heading "Рабочая точка" [level=2] [ref=e98]
+        - generic [ref=e99]:
+          - generic [ref=e100]:
+            - generic [ref=e101]: K₂U · обратная последовательность
+            - generic [ref=e102]: 2.43%
+            - generic [ref=e103]: приближается к максимуму
+          - generic [ref=e104]:
+            - generic [ref=e105]: Фазовый угол
+            - generic [ref=e106]: 269.7°
+          - generic [ref=e107]:
+            - generic [ref=e108]: Статус
+            - generic [ref=e109]: Повышенная — между нормой (2 %) и максимумом (4 %)
+          - generic [ref=e110]:
+            - generic [ref=e111]:
+              - text: U
+              - subscript [ref=e112]: BC
+              - text: /U
+              - subscript [ref=e113]: AB
+            - generic [ref=e114]: "0.979"
+          - generic [ref=e115]:
+            - generic [ref=e116]:
+              - text: U
+              - subscript [ref=e117]: CA
+              - text: /U
+              - subscript [ref=e118]: AB
+            - generic [ref=e119]: "1.021"
+      - generic [ref=e120]:
+        - heading "Линейные напряжения (В)" [level=2] [ref=e121]
+        - generic [ref=e122]:
+          - generic [ref=e123]:
+            - generic [ref=e124]:
+              - text: U
+              - subscript [ref=e125]: AB
+            - spinbutton "UAB" [ref=e126]: "380"
+          - generic [ref=e127]:
+            - generic [ref=e128]:
+              - text: U
+              - subscript [ref=e129]: BC
+            - spinbutton "UBC" [ref=e130]: "372"
+          - generic [ref=e131]:
+            - generic [ref=e132]:
+              - text: U
+              - subscript [ref=e133]: CA
+            - spinbutton "UCA" [ref=e134]: "388"
+        - generic [ref=e135]:
+          - button "Симметрия" [ref=e136] [cursor=pointer]
+          - button "380/360/370" [ref=e137] [cursor=pointer]
+          - button "400/380/360" [ref=e138] [cursor=pointer]
+          - button "6 кВ несимм." [ref=e139] [cursor=pointer]
+          - button "Сброс" [ref=e140] [cursor=pointer]
+      - generic [ref=e141]:
+        - heading "Легенда" [level=2] [ref=e142]
+        - generic [ref=e143]:
+          - generic [ref=e146]: Изокривые K₂U (постоянная несимметрия, переменный угол)
+          - generic [ref=e149]: Радиальные линии (постоянный фазовый угол U₂)
+          - generic [ref=e152]: Рабочая точка (перетащите для исследования)
+          - generic [ref=e155]: K₂U ≤ 2 % — нормально допустимо (ГОСТ 32144)
+          - generic [ref=e158]: 2 – 4 % — на пределе · > 4 % вне нормы
+  - group [ref=e159]:
+    - generic "+ Как построена диаграмма · математика кривых" [ref=e160] [cursor=pointer]
+  - contentinfo [ref=e161]: Сделано для Coolify · один статический файл · без телеметрии
