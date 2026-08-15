@@ -1,0 +1,148 @@
+# =============================================================================
+#  30-MINUTE SMOKE TEST — is the board alive and wired correctly?
+#
+#  Flash this FIRST, before you write any C++. It proves the SPI link, the CT
+#  wiring and the voltage front end, and it puts real numbers on a web page you
+#  can open from your phone. No coding, no libraries, no toolchain.
+#
+#    pip install esphome
+#    esphome run k2u-smoketest.yaml
+#
+#  Then open http://k2u-smoketest.local/ on the same network.
+#
+#  READ THIS BEFORE YOU TRUST THE ANGLE
+#  ------------------------------------
+#  The `phase_angle` sensor below reads the ATM90E32's PAngle register, which is
+#  the angle between VOLTAGE and CURRENT on that phase — the power-factor angle.
+#  It is NOT the angle of the voltage phasor, so you CANNOT compute K2U from it.
+#  The voltage phase angles live in registers 0xFD/0xFE/0xFF (UangleA/B/C) and
+#  ESPHome does not expose them. That is why the real firmware in ../src/main.cpp
+#  reads those registers directly.
+#
+#  So: use this file to confirm the hardware works. Use the PlatformIO firmware
+#  to do the measurement.
+# =============================================================================
+
+esphome:
+  name: k2u-smoketest
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+logger:
+  level: INFO
+
+# No `api:` block — this device does not need Home Assistant. If you add api:
+# back without a Home Assistant instance connecting, the ESP reboots every
+# 15 minutes.
+
+web_server:
+  port: 80
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "K2U Fallback"
+
+# Optional: publish straight to your Coolify Mosquitto instead of / as well as
+# the web page. Uncomment and fill in.
+# mqtt:
+#   broker: 192.168.1.10
+#   username: k2u-node
+#   password: !secret mqtt_password
+#   topic_prefix: site/UZ-PV-20KW-01/dev/K2U-01
+#   discovery: false
+
+spi:
+  clk_pin: GPIO18
+  miso_pin: GPIO19
+  mosi_pin: GPIO23
+
+sensor:
+  - platform: atm90e32
+    id: meter
+    cs_pin: GPIO5
+    line_frequency: 50Hz        # Uzbekistan
+    current_phases: 3
+    gain_pga: 1X
+    update_interval: 5s
+
+    phase_a:
+      voltage:
+        name: "Ua"
+        id: u_a
+      current:
+        name: "Ia"
+      power:
+        name: "Pa"
+      power_factor:
+        name: "PFa"
+      phase_angle:
+        name: "V-I angle A (NOT the voltage angle)"
+      gain_voltage: 36650       # calibrate these in Stage 1
+      gain_ct: 25498
+
+    phase_b:
+      voltage:
+        name: "Ub"
+        id: u_b
+      current:
+        name: "Ib"
+      power:
+        name: "Pb"
+      power_factor:
+        name: "PFb"
+      phase_angle:
+        name: "V-I angle B (NOT the voltage angle)"
+      gain_voltage: 36650
+      gain_ct: 25498
+
+    phase_c:
+      voltage:
+        name: "Uc"
+        id: u_c
+      current:
+        name: "Ic"
+      power:
+        name: "Pc"
+      power_factor:
+        name: "PFc"
+      phase_angle:
+        name: "V-I angle C (NOT the voltage angle)"
+      gain_voltage: 36650
+      gain_ct: 25498
+
+    frequency:
+      name: "Frequency"
+    chip_temperature:
+      name: "Chip temperature"
+
+  # Magnitude-only K2U, shown here purely so you can SEE the defect.
+  # With three equal magnitudes this reads 0.00 no matter how badly the phase
+  # angles are skewed — which is exactly the failure the real firmware fixes.
+  - platform: template
+    name: "K2U (magnitude-only — DEFECTIVE, for comparison only)"
+    unit_of_measurement: "%"
+    accuracy_decimals: 3
+    update_interval: 5s
+    lambda: |-
+      float a = id(u_a).state, b = id(u_b).state, c = id(u_c).state;
+      if (isnan(a) || isnan(b) || isnan(c) || a < 1) return 0.0f;
+      // Assumes a perfect 120-degree spacing to derive line voltages. That
+      // assumption is the bug: it is what makes angular unbalance invisible.
+      float uab = sqrtf(a*a + b*b + a*b);
+      float ubc = sqrtf(b*b + c*c + b*c);
+      float uca = sqrtf(c*c + a*a + c*a);
+      float s2 = uab*uab + ubc*ubc + uca*uca;
+      float beta = (powf(uab,4) + powf(ubc,4) + powf(uca,4)) / (s2*s2);
+      float root = 3.0f - 6.0f*beta;
+      if (root < 0) root = 0;
+      float num = 1.0f - sqrtf(root), den = 1.0f + sqrtf(root);
+      if (den <= 0) return 0.0f;
+      return sqrtf(num/den) * 100.0f;

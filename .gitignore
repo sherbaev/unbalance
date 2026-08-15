@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Local tooling / caches
+.code-review-graph/
+.playwright-mcp/
+.claude/
+
+# PlatformIO
+firmware/.pio/
+firmware/.vscode/
+
+# Secrets — never commit these (only the .example files are tracked)
+firmware/src/config.h
+firmware/esphome/secrets.yaml

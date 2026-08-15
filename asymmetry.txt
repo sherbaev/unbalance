@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Номограмма несимметрии напряжения · Калькулятор K₂U</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@400;500;600&family=Albert+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper:        #f1e9d6;
+    --paper-2:      #e8dcc0;
+    --paper-edge:   #d8c89f;
+    --ink:          #1f2230;
+    --ink-soft:     #4a4a55;
+    --ink-faint:    #8c8678;
+    --grid:         #b9a883;
+    --grid-faint:   #d3c4a0;
+    --accent:       #b73923;        /* vermilion — operating point */
+    --accent-soft:  rgba(183,57,35,.15);
+    --iso:          #2c5d6b;        /* teal/ink — iso-K₂U curves */
+    --iso-soft:     rgba(44,93,107,.18);
+    --radial:       #8a6d3b;        /* sepia — radial angle lines */
+    --gost-ok:      rgba(58,124,71,.12);
+    --gost-warn:    rgba(178,128,40,.14);
+    --gost-bad:     rgba(166,52,38,.13);
+    --shadow:       0 1px 0 rgba(31,34,48,.06), 0 12px 30px -16px rgba(31,34,48,.18);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(255,245,220,.7), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(220,200,160,.45), transparent 65%),
+      var(--paper);
+    color: var(--ink);
+    font-family: 'Albert Sans', system-ui, sans-serif;
+    font-feature-settings: "ss01", "cv11";
+    min-height: 100vh;
+    /* Subtle paper grain */
+    background-image:
+      radial-gradient(rgba(31,34,48,.025) 1px, transparent 1px),
+      radial-gradient(rgba(31,34,48,.018) 1px, transparent 1px);
+    background-size: 3px 3px, 7px 7px;
+    background-position: 0 0, 1px 2px;
+    background-color: var(--paper);
+  }
+  .frame {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 32px 28px 60px;
+  }
+  header.banner {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    border-bottom: 1px solid var(--paper-edge);
+    padding-bottom: 18px;
+    margin-bottom: 26px;
+  }
+  .titleblock {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-variation-settings: "opsz" 144, "SOFT" 30;
+    font-weight: 500;
+    font-size: clamp(28px, 4vw, 44px);
+    line-height: 1.05;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+    font-weight: 400;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: var(--ink-soft);
+    max-width: 64ch;
+    margin-top: 6px;
+  }
+  .meta {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    line-height: 1.6;
+  }
+  .meta strong { color: var(--ink-soft); font-weight: 500; }
+
+  .grid-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    .grid-main { grid-template-columns: 1fr; }
+  }
+
+  .chart-card {
+    background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+    border: 1px solid var(--paper-edge);
+    border-radius: 4px;
+    padding: 18px 18px 14px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .chart-card::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(31,34,48,.08);
+    pointer-events: none;
+    border-radius: 2px;
+  }
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 6px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .chart-header .stamp {
+    border: 1px solid var(--ink-faint);
+    padding: 3px 8px;
+    border-radius: 2px;
+    color: var(--ink-soft);
+    letter-spacing: .18em;
+  }
+  svg.nomogram {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: crosshair;
+    user-select: none;
+    touch-action: none;
+  }
+  svg.nomogram text { font-family: 'JetBrains Mono', monospace; }
+
+  /* SVG style classes */
+  .grid-line { stroke: var(--grid-faint); stroke-width: .5; }
+  .grid-line.major { stroke: var(--grid); stroke-width: .8; }
+  .axis-label { fill: var(--ink-soft); font-size: 11px; }
+  .axis-title { fill: var(--ink); font-size: 13px; font-style: italic; font-family: 'Fraunces', serif; }
+  .iso-curve { fill: none; stroke: var(--iso); stroke-width: 1; opacity: .65; }
+  .iso-curve.major { stroke-width: 1.4; opacity: .9; }
+  .iso-label { fill: var(--iso); font-size: 10px; font-weight: 500; }
+  .radial { stroke: var(--radial); stroke-width: .6; opacity: .55; stroke-dasharray: 1 2; }
+  .radial.major { stroke-width: 1; opacity: .8; stroke-dasharray: none; }
+  .radial-label { fill: var(--radial); font-size: 9.5px; }
+  .gost-zone { stroke: none; opacity: 1; }
+  .balance-mark { fill: var(--ink); }
+
+  /* Operating point */
+  .op-point {
+    fill: var(--accent);
+    stroke: var(--paper);
+    stroke-width: 2;
+    filter: drop-shadow(0 1px 2px rgba(31,34,48,.3));
+    cursor: grab;
+  }
+  .op-point:active { cursor: grabbing; }
+  .op-cross { stroke: var(--accent); stroke-width: 1; opacity: .55; stroke-dasharray: 3 3; }
+  .op-vec { stroke: var(--accent); stroke-width: 1.5; opacity: .85; }
+
+  /* Readout panel */
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--paper-edge);
+    border-radius: 4px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-variation-settings: "opsz" 24;
+    font-size: 16px;
+    margin: 0 0 12px;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card h2::before {
+    content: '';
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--accent);
+    transform: rotate(45deg);
+  }
+  .readout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .readout .cell {
+    border: 1px solid var(--paper-edge);
+    padding: 10px 12px;
+    border-radius: 3px;
+    background: rgba(255,250,238,.6);
+  }
+  .readout .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .readout .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-top: 2px;
+    letter-spacing: -0.01em;
+  }
+  .readout .value .unit {
+    font-size: 13px;
+    color: var(--ink-faint);
+    font-weight: 400;
+    margin-left: 4px;
+  }
+  .readout .cell.hero { grid-column: span 2; background: linear-gradient(135deg, rgba(183,57,35,.06), rgba(255,250,238,.6)); border-color: rgba(183,57,35,.25); }
+  .readout .cell.hero .value { font-size: 34px; font-family: 'Fraunces', serif; font-weight: 500; }
+
+  .badge {
+    display: inline-block;
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+  }
+  .badge.ok   { color: #2c6f3d; background: rgba(58,124,71,.08); }
+  .badge.warn { color: #8a5a14; background: rgba(178,128,40,.10); }
+  .badge.bad  { color: #9c2a1d; background: rgba(166,52,38,.10); }
+
+  /* Inputs */
+  .inputs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .input-group label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .input-group input {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    padding: 8px 10px;
+    border: 1px solid var(--paper-edge);
+    background: rgba(255,250,238,.6);
+    color: var(--ink);
+    border-radius: 3px;
+    outline: none;
+    width: 100%;
+    min-width: 0;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .input-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .input-group input.invalid {
+    border-color: var(--accent);
+    background: rgba(183,57,35,.05);
+  }
+  .row-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 7px 12px;
+    border: 1px solid var(--paper-edge);
+    background: rgba(255,250,238,.6);
+    color: var(--ink-soft);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .btn:hover {
+    border-color: var(--ink-soft);
+    color: var(--ink);
+  }
+  .btn.primary {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  .btn.primary:hover { background: var(--accent); border-color: var(--accent); }
+
+  .legend {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .legend .row { display: flex; align-items: center; gap: 10px; }
+  .legend .swatch {
+    width: 22px; height: 2px; border-radius: 1px; flex-shrink: 0;
+  }
+  .legend .swatch.iso  { background: var(--iso); height: 2px; }
+  .legend .swatch.rad  { background: var(--radial); height: 0; border-top: 2px dashed var(--radial); }
+  .legend .swatch.dot  { background: var(--accent); width: 8px; height: 8px; border-radius: 50%; }
+  .legend .swatch.gostNorm { background: rgba(58,124,71,.35); width: 22px; height: 10px; border-radius: 2px; }
+  .legend .swatch.gostMax  { background: rgba(178,128,40,.4); width: 22px; height: 10px; border-radius: 2px; }
+
+  details.about {
+    margin-top: 18px;
+    background: var(--paper);
+    border: 1px solid var(--paper-edge);
+    border-radius: 4px;
+    padding: 14px 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+  }
+  details.about summary {
+    cursor: pointer;
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    color: var(--ink);
+    font-weight: 500;
+    list-style: none;
+  }
+  details.about summary::before {
+    content: '+ ';
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+  }
+  details[open].about summary::before { content: '− '; }
+  details.about p { margin: 10px 0; }
+  details.about code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: rgba(31,34,48,.05);
+    padding: 1px 5px;
+    border-radius: 2px;
+  }
+
+  footer.foot {
+    margin-top: 28px;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .18em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <header class="banner">
+    <div class="titleblock">
+      <span class="eyebrow">Рис. 2 · Прибор качества электроэнергии</span>
+      <h1>Номограмма несимметрии напряжения <em>обратной последовательности</em></h1>
+      <p class="subtitle">
+        Перетащите рабочую точку или введите три линейных напряжения — диаграмма графически определяет
+        <em>K₂U</em> и фазовый угол составляющей обратной последовательности, как это делала
+        оригинальная советская диаграмма от руки: изокривые постоянной несимметрии и радиальные
+        линии постоянного аргумента.
+      </p>
+    </div>
+    <div class="meta">
+      <div><strong>Система</strong> · U<sub>BC</sub>/U<sub>AB</sub> × U<sub>CA</sub>/U<sub>AB</sub></div>
+      <div><strong>Стандарт</strong> · ГОСТ 32144-2013</div>
+      <div><strong>Пределы</strong> · 2 % норма · 4 % макс.</div>
+    </div>
+  </header>
+
+  <div class="grid-main">
+
+    <!-- CHART -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <span>Полярная номограмма K₂U · последовательность ABC</span>
+        <span class="stamp" id="stamp">ТЯНИ · КЛИК · ВВОД</span>
+      </div>
+      <svg class="nomogram" id="nomogram" viewBox="0 0 760 760" preserveAspectRatio="xMidYMid meet" aria-label="Номограмма несимметрии напряжения"></svg>
+    </div>
+
+    <!-- PANEL -->
+    <div class="panel">
+      <div class="card">
+        <h2>Рабочая точка</h2>
+        <div class="readout">
+          <div class="cell hero">
+            <div class="label">K₂U · обратная последовательность</div>
+            <div class="value"><span id="k2u-value">2.00</span><span class="unit">%</span></div>
+            <span class="badge ok" id="k2u-badge">в пределах нормы</span>
+          </div>
+          <div class="cell">
+            <div class="label">Фазовый угол</div>
+            <div class="value"><span id="angle-value">0.0</span><span class="unit">°</span></div>
+          </div>
+          <div class="cell">
+            <div class="label">Статус</div>
+            <div class="value" style="font-size:14px; padding-top:6px;" id="status-text">Симметрия + 2%</div>
+          </div>
+          <div class="cell">
+            <div class="label">U<sub>BC</sub>/U<sub>AB</sub></div>
+            <div class="value" id="ratio-bc">1.000</div>
+          </div>
+          <div class="cell">
+            <div class="label">U<sub>CA</sub>/U<sub>AB</sub></div>
+            <div class="value" id="ratio-ca">1.000</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Линейные напряжения (В)</h2>
+        <div class="inputs">
+          <div class="input-group">
+            <label for="uab">U<sub>AB</sub></label>
+            <input type="number" id="uab" value="380" step="0.1" min="0" />
+          </div>
+          <div class="input-group">
+            <label for="ubc">U<sub>BC</sub></label>
+            <input type="number" id="ubc" value="380" step="0.1" min="0" />
+          </div>
+          <div class="input-group">
+            <label for="uca">U<sub>CA</sub></label>
+            <input type="number" id="uca" value="380" step="0.1" min="0" />
+          </div>
+        </div>
+        <div class="row-buttons">
+          <button class="btn" data-preset="balanced">Симметрия</button>
+          <button class="btn" data-preset="380-360-370">380/360/370</button>
+          <button class="btn" data-preset="400-380-360">400/380/360</button>
+          <button class="btn" data-preset="6kv">6 кВ несимм.</button>
+          <button class="btn primary" id="reset-btn">Сброс</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Легенда</h2>
+        <div class="legend">
+          <div class="row"><span class="swatch iso"></span> <span>Изокривые K₂U (постоянная несимметрия, переменный угол)</span></div>
+          <div class="row"><span class="swatch rad"></span> <span>Радиальные линии (постоянный фазовый угол U₂)</span></div>
+          <div class="row"><span class="swatch dot"></span> <span>Рабочая точка (перетащите для исследования)</span></div>
+          <div class="row"><span class="swatch gostNorm"></span> <span>K₂U ≤ 2 % — нормально допустимо (ГОСТ 32144)</span></div>
+          <div class="row"><span class="swatch gostMax"></span> <span>2 – 4 % — на пределе · &gt; 4 % вне нормы</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <details class="about">
+    <summary>Как построена диаграмма · математика кривых</summary>
+    <p>
+      Принимая <code>U_AB1 = 1</code> за опорное напряжение прямой последовательности, а
+      <code>U_AB2 = ε · e<sup>jθ</sup></code> — за составляющую обратной последовательности,
+      модули линейных напряжений следуют из стандартных соотношений симметричных составляющих
+      <code>U_AB = U₁ + U₂</code>, <code>U_BC = a²U₁ + aU₂</code>, <code>U_CA = aU₁ + a²U₂</code>
+      при <code>a = e<sup>j120°</sup></code>:
+    </p>
+    <p style="font-family:'JetBrains Mono',monospace; font-size:12px;">
+      |U_AB|² = 1 + 2ε·cos(θ) + ε² <br>
+      |U_BC|² = 1 + 2ε·cos(θ − 120°) + ε² <br>
+      |U_CA|² = 1 + 2ε·cos(θ + 120°) + ε²
+    </p>
+    <p>
+      Построение точки <code>(|U_BC|/|U_AB|, |U_CA|/|U_AB|)</code> при изменении θ от 0 до 360°
+      и фиксированном ε даёт <strong>изокривую K₂U</strong>. При малых ε это почти окружности
+      с центром в (1, 1); с ростом ε они вытягиваются в характерные овалы внешней границы.
+      Изменение ε при фиксированном θ образует <strong>радиальную линию</strong>. Обратное
+      отображение — линейные напряжения → (K₂U, θ) — выполняется через замыкание треугольника
+      напряжений (<code>U_AB + U_BC + U_CA = 0</code>) и восстановление U₁, U₂ преобразованием
+      симметричных составляющих. Поскольку линейные напряжения всегда суммируются в ноль,
+      диаграмма определяет <em>только</em> составляющую обратной последовательности;
+      нулевая последовательность (K₀U) требует измерений фаза-нейтраль и выходит за рамки.
+    </p>
+  </details>
+
+  <footer class="foot">Сделано для Coolify · один статический файл · без телеметрии</footer>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   GEOMETRY OF THE NOMOGRAM
+   ============================================================ */
+
+// Data range -> SVG coordinates
+const SVG_SIZE = 760;
+const PAD = 60; // padding inside SVG for labels
+const DATA_MIN = 0.84;
+const DATA_MAX = 1.16;
+const PLOT_SIZE = SVG_SIZE - 2 * PAD;
+
+function dataToSvg(x, y) {
+  // x: U_BC/U_AB (horizontal, increasing right)
+  // y: U_CA/U_AB (vertical, increasing up — invert SVG y)
+  const sx = PAD + ( (x - DATA_MIN) / (DATA_MAX - DATA_MIN) ) * PLOT_SIZE;
+  const sy = PAD + (1 - (y - DATA_MIN) / (DATA_MAX - DATA_MIN)) * PLOT_SIZE;
+  return [sx, sy];
+}
+function svgToData(sx, sy) {
+  const x = DATA_MIN + ((sx - PAD) / PLOT_SIZE) * (DATA_MAX - DATA_MIN);
+  const y = DATA_MIN + (1 - (sy - PAD) / PLOT_SIZE) * (DATA_MAX - DATA_MIN);
+  return [x, y];
+}
+
+/* ============================================================
+   CORE MATHS — symmetrical components for line voltages
+   ============================================================ */
+
+const TWO_PI_3 = (2 * Math.PI) / 3;
+
+// Forward map: given K2U (epsilon) and angle theta (rad), return (Ubc/Uab, Uca/Uab)
+function ratiosFromEpsTheta(eps, theta) {
+  const c0 = Math.cos(theta);
+  const cm = Math.cos(theta - TWO_PI_3);
+  const cp = Math.cos(theta + TWO_PI_3);
+  const e2 = eps * eps;
+  const Uab = Math.sqrt(1 + 2 * eps * c0 + e2);
+  const Ubc = Math.sqrt(1 + 2 * eps * cm + e2);
+  const Uca = Math.sqrt(1 + 2 * eps * cp + e2);
+  return { x: Ubc / Uab, y: Uca / Uab, Uab, Ubc, Uca };
+}
+
+// Complex helpers
+const cMul = (a, b) => ({ re: a.re*b.re - a.im*b.im, im: a.re*b.im + a.im*b.re });
+const cAdd = (a, b) => ({ re: a.re + b.re, im: a.im + b.im });
+const cAbs = a => Math.hypot(a.re, a.im);
+const cArg = a => Math.atan2(a.im, a.re);
+const A   = { re: -0.5, im:  Math.sqrt(3)/2 };  // e^{j120}
+const A2  = { re: -0.5, im: -Math.sqrt(3)/2 };  // e^{-j120}
+
+// Inverse: from line-voltage magnitudes (Uab, Ubc, Uca) compute K2U and angle.
+// Approach: place U_AB along the +real axis, derive U_BC by closing the triangle
+// (ABC sequence => Im(U_BC) < 0), then take symmetrical components of the line voltages.
+function k2uFromVoltages(Uab, Ubc, Uca) {
+  if (Uab <= 0 || Ubc <= 0 || Uca <= 0) return { valid: false };
+  // Triangle inequality
+  if (Uab + Ubc <= Uca || Ubc + Uca <= Uab || Uca + Uab <= Ubc)
+    return { valid: false };
+
+  const ReBC = (Uca*Uca - Uab*Uab - Ubc*Ubc) / (2 * Uab);
+  const im2  = Ubc*Ubc - ReBC*ReBC;
+  if (im2 < 0) return { valid: false };
+  const ImBC = -Math.sqrt(im2);  // ABC sequence convention
+
+  const UAB = { re: Uab,            im: 0 };
+  const UBC = { re: ReBC,           im: ImBC };
+  const UCA = { re: -Uab - ReBC,    im: -ImBC };
+
+  // U_AB1 = (U_AB + a·U_BC + a²·U_CA) / 3
+  const U1 = {
+    re: (UAB.re + cMul(A,  UBC).re + cMul(A2, UCA).re) / 3,
+    im: (UAB.im + cMul(A,  UBC).im + cMul(A2, UCA).im) / 3,
+  };
+  // U_AB2 = (U_AB + a²·U_BC + a·U_CA) / 3
+  const U2 = {
+    re: (UAB.re + cMul(A2, UBC).re + cMul(A,  UCA).re) / 3,
+    im: (UAB.im + cMul(A2, UBC).im + cMul(A,  UCA).im) / 3,
+  };
+  const m1 = cAbs(U1), m2 = cAbs(U2);
+  if (m1 === 0) return { valid: false };
+  let angle = (cArg(U2) - cArg(U1)) * 180 / Math.PI;
+  while (angle < 0)   angle += 360;
+  while (angle >= 360) angle -= 360;
+  return { valid: true, K2U: m2 / m1, angle, U1: m1, U2: m2 };
+}
+
+// Newton-style solver: from chart point (x, y) = (Ubc/Uab, Uca/Uab) recover (eps, theta).
+// We solve numerically by picking Uab=1 and using k2uFromVoltages with Ubc=x, Uca=y.
+function epsThetaFromXY(x, y) {
+  // x = Ubc/Uab, y = Uca/Uab; pick Uab = 1 -> Ubc=x, Uca=y
+  return k2uFromVoltages(1, x, y);
+}
+
+/* ============================================================
+   SVG NAMESPACE HELPERS
+   ============================================================ */
+
+const SVGNS = "http://www.w3.org/2000/svg";
+function svg(name, attrs = {}, parent) {
+  const el = document.createElementNS(SVGNS, name);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== null && v !== undefined) el.setAttribute(k, String(v));
+  }
+  if (parent) parent.appendChild(el);
+  return el;
+}
+
+/* ============================================================
+   DRAW THE NOMOGRAM
+   ============================================================ */
+
+const root = document.getElementById('nomogram');
+
+function drawChart() {
+  // clear
+  while (root.firstChild) root.removeChild(root.firstChild);
+
+  // -- Defs (clip path so iso-curves don't leak past the data area)
+  const defs = svg('defs', {}, root);
+  const clip = svg('clipPath', { id: 'plot-clip' }, defs);
+  svg('rect', {
+    x: PAD, y: PAD, width: PLOT_SIZE, height: PLOT_SIZE
+  }, clip);
+
+  // -- GOST limit zones (shaded regions of constant K2U bands)
+  // Compute filled region between K2U=0.02..0.04 (warn) and K2U > 0.04 (bad) etc.
+  // We render them as clipped rings using two iso-circle paths.
+  const gostGroup = svg('g', { 'clip-path': 'url(#plot-clip)' }, root);
+  drawGostBand(gostGroup, 0,    0.02, 'rgba(58,124,71,.12)');     // OK
+  drawGostBand(gostGroup, 0.02, 0.04, 'rgba(178,128,40,.12)');    // WARN
+  drawGostBand(gostGroup, 0.04, 0.20, 'rgba(166,52,38,.10)');     // BAD
+
+  // -- Cartesian grid
+  const gridG = svg('g', {}, root);
+  const ticks = [0.84, 0.88, 0.92, 0.96, 1.00, 1.04, 1.08, 1.12, 1.16];
+  ticks.forEach(t => {
+    const major = Math.abs(t - 1.00) < 1e-6;
+    const [x1, y1a] = dataToSvg(t, DATA_MIN);
+    const [x2, y2a] = dataToSvg(t, DATA_MAX);
+    svg('line', { x1, y1: y1a, x2, y2: y2a, class: 'grid-line' + (major ? ' major' : '') }, gridG);
+    const [xa, ya] = dataToSvg(t, DATA_MIN);
+    svg('text', {
+      x: xa, y: ya + 18, 'text-anchor': 'middle', class: 'axis-label'
+    }, gridG).textContent = t.toFixed(2);
+
+    const [xb1, y1b] = dataToSvg(DATA_MIN, t);
+    const [xb2, y2b] = dataToSvg(DATA_MAX, t);
+    svg('line', { x1: xb1, y1: y1b, x2: xb2, y2: y2b, class: 'grid-line' + (major ? ' major' : '') }, gridG);
+    const [xc, yc] = dataToSvg(DATA_MIN, t);
+    svg('text', {
+      x: xc - 8, y: yc + 4, 'text-anchor': 'end', class: 'axis-label'
+    }, gridG).textContent = t.toFixed(2);
+  });
+
+  // Axis titles
+  const [tx, ty] = dataToSvg(DATA_MAX, DATA_MIN);
+  svg('text', { x: tx + 8, y: ty + 4, class: 'axis-title' }, gridG).textContent = 'U_BC / U_AB';
+  const [tx2, ty2] = dataToSvg(DATA_MIN, DATA_MAX);
+  svg('text', { x: tx2 - 8, y: ty2 - 24, class: 'axis-title', 'text-anchor': 'end' }, gridG).textContent = 'U_CA / U_AB';
+
+  // -- Iso-K2U curves
+  const isoG = svg('g', { 'clip-path': 'url(#plot-clip)' }, root);
+  const epsList = [0.02, 0.04, 0.06, 0.08, 0.10, 0.12, 0.14];
+  epsList.forEach(eps => {
+    const pts = [];
+    for (let i = 0; i <= 360; i += 2) {
+      const r = ratiosFromEpsTheta(eps, i * Math.PI / 180);
+      pts.push(dataToSvg(r.x, r.y));
+    }
+    const d = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ') + ' Z';
+    const isMajor = Math.abs(eps - 0.02) < 1e-6 || Math.abs(eps - 0.04) < 1e-6 || Math.abs(eps - 0.10) < 1e-6;
+    svg('path', { d, class: 'iso-curve' + (isMajor ? ' major' : '') }, isoG);
+
+    // Label each curve at theta ≈ 45°
+    const labelR = ratiosFromEpsTheta(eps, 45 * Math.PI / 180);
+    const [lx, ly] = dataToSvg(labelR.x, labelR.y);
+    const t = svg('text', {
+      x: lx + 4, y: ly - 4, class: 'iso-label'
+    }, isoG);
+    t.textContent = (eps * 100).toFixed(0) + '%';
+  });
+
+  // -- Radial lines (constant phase angle θ)
+  const radG = svg('g', { 'clip-path': 'url(#plot-clip)' }, root);
+  const angleList = [];
+  for (let a = 0; a < 360; a += 15) angleList.push(a);
+  angleList.forEach(a => {
+    const isMajor = a % 30 === 0;
+    // Sample epsilon range
+    const epsMax = 0.16;
+    const r0 = ratiosFromEpsTheta(0.001, a * Math.PI / 180); // near origin
+    const r1 = ratiosFromEpsTheta(epsMax, a * Math.PI / 180);
+    const [x1s, y1s] = dataToSvg(r0.x, r0.y);
+    const [x2s, y2s] = dataToSvg(r1.x, r1.y);
+    svg('line', {
+      x1: x1s, y1: y1s, x2: x2s, y2: y2s,
+      class: 'radial' + (isMajor ? ' major' : '')
+    }, radG);
+
+    if (isMajor) {
+      // Place angle label slightly beyond the outer iso-curve
+      const labR = ratiosFromEpsTheta(0.155, a * Math.PI / 180);
+      const [lx, ly] = dataToSvg(labR.x, labR.y);
+      // Center text — only render if within plot area
+      if (lx > PAD - 4 && lx < SVG_SIZE - PAD + 4 && ly > PAD - 4 && ly < SVG_SIZE - PAD + 4) {
+        svg('text', {
+          x: lx, y: ly, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+          class: 'radial-label'
+        }, radG).textContent = a + '°';
+      }
+    }
+  });
+
+  // -- Balance mark (1, 1)
+  const [bx, by] = dataToSvg(1, 1);
+  const balG = svg('g', {}, root);
+  svg('circle', { cx: bx, cy: by, r: 3, class: 'balance-mark' }, balG);
+  svg('text', { x: bx + 7, y: by - 6, class: 'axis-label', fill: 'var(--ink)' }, balG)
+    .textContent = '(1.00, 1.00)';
+
+  // -- Operating point (drawn last, on top)
+  const opG = svg('g', { id: 'op-group' }, root);
+  svg('line', { id: 'op-vec', class: 'op-vec', x1: bx, y1: by, x2: bx, y2: by }, opG);
+  svg('line', { id: 'op-cross-h', class: 'op-cross', x1: PAD, y1: by, x2: SVG_SIZE - PAD, y2: by }, opG);
+  svg('line', { id: 'op-cross-v', class: 'op-cross', x1: bx, y1: PAD, x2: bx, y2: SVG_SIZE - PAD }, opG);
+  svg('circle', { id: 'op-point', class: 'op-point', cx: bx, cy: by, r: 7 }, opG);
+}
+
+function drawGostBand(parent, epsInner, epsOuter, color) {
+  // Build a filled donut between two iso curves
+  const outer = [];
+  const inner = [];
+  for (let i = 0; i <= 360; i += 2) {
+    const ro = ratiosFromEpsTheta(epsOuter, i * Math.PI / 180);
+    const ri = ratiosFromEpsTheta(epsInner, i * Math.PI / 180);
+    outer.push(dataToSvg(ro.x, ro.y));
+    inner.push(dataToSvg(ri.x, ri.y));
+  }
+  inner.reverse();
+  const d =
+    outer.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ') + ' Z ' +
+    (epsInner > 0
+      ? inner.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ') + ' Z'
+      : '');
+  svg('path', {
+    d, fill: color, 'fill-rule': 'evenodd', class: 'gost-zone'
+  }, parent);
+}
+
+/* ============================================================
+   STATE & REACTIVITY
+   ============================================================ */
+
+const state = {
+  x: 1.0,        // Ubc/Uab
+  y: 1.0,        // Uca/Uab
+  Uab: 380,
+  Ubc: 380,
+  Uca: 380,
+};
+
+function updateFromXY(x, y, opts = {}) {
+  state.x = clamp(x, DATA_MIN, DATA_MAX);
+  state.y = clamp(y, DATA_MIN, DATA_MAX);
+  // Update Ubc, Uca preserving Uab
+  state.Ubc = state.Uab * state.x;
+  state.Uca = state.Uab * state.y;
+  if (!opts.skipInputs) syncInputs();
+  render();
+}
+function updateFromVoltages(Uab, Ubc, Uca, opts = {}) {
+  state.Uab = Uab;
+  state.Ubc = Ubc;
+  state.Uca = Uca;
+  state.x   = Ubc / Uab;
+  state.y   = Uca / Uab;
+  if (!opts.skipInputs) syncInputs();
+  render();
+}
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function render() {
+  // Operating point
+  const [sx, sy] = dataToSvg(state.x, state.y);
+  const op = document.getElementById('op-point');
+  if (op) {
+    op.setAttribute('cx', sx);
+    op.setAttribute('cy', sy);
+    document.getElementById('op-cross-h').setAttribute('y1', sy);
+    document.getElementById('op-cross-h').setAttribute('y2', sy);
+    document.getElementById('op-cross-v').setAttribute('x1', sx);
+    document.getElementById('op-cross-v').setAttribute('x2', sx);
+    const [bx, by] = dataToSvg(1, 1);
+    document.getElementById('op-vec').setAttribute('x2', sx);
+    document.getElementById('op-vec').setAttribute('y2', sy);
+  }
+
+  // Solve K2U and angle
+  const result = k2uFromVoltages(state.Uab, state.Ubc, state.Uca);
+  const k2El   = document.getElementById('k2u-value');
+  const angEl  = document.getElementById('angle-value');
+  const badge  = document.getElementById('k2u-badge');
+  const status = document.getElementById('status-text');
+  const rbc    = document.getElementById('ratio-bc');
+  const rca    = document.getElementById('ratio-ca');
+
+  rbc.textContent = state.x.toFixed(3);
+  rca.textContent = state.y.toFixed(3);
+
+  if (!result.valid) {
+    k2El.textContent  = '—';
+    angEl.textContent = '—';
+    badge.className   = 'badge bad';
+    badge.textContent = 'недопустимо (треугольник)';
+    status.textContent = 'напряжения не образуют треугольник';
+    return;
+  }
+  const K = result.K2U * 100;
+  k2El.textContent  = K.toFixed(2);
+  angEl.textContent = result.angle.toFixed(1);
+
+  if (K <= 2.0) {
+    badge.className = 'badge ok';
+    badge.textContent = 'в пределах нормы';
+    status.textContent = 'Норма — в пределах 2 % (ГОСТ нормально допустимо)';
+  } else if (K <= 4.0) {
+    badge.className = 'badge warn';
+    badge.textContent = 'приближается к максимуму';
+    status.textContent = 'Повышенная — между нормой (2 %) и максимумом (4 %)';
+  } else {
+    badge.className = 'badge bad';
+    badge.textContent = 'превышает 4 % ГОСТ';
+    status.textContent = 'Вне нормы — превышает предельно допустимое 4 %';
+  }
+}
+
+function syncInputs() {
+  document.getElementById('uab').value = round(state.Uab, 2);
+  document.getElementById('ubc').value = round(state.Ubc, 2);
+  document.getElementById('uca').value = round(state.Uca, 2);
+}
+function round(v, d) {
+  const f = Math.pow(10, d);
+  return Math.round(v * f) / f;
+}
+
+/* ============================================================
+   INTERACTIVITY: drag the operating point
+   ============================================================ */
+
+let dragging = false;
+
+function pointerToSvg(evt) {
+  const rect = root.getBoundingClientRect();
+  const cx = (evt.clientX - rect.left) * (SVG_SIZE / rect.width);
+  const cy = (evt.clientY - rect.top)  * (SVG_SIZE / rect.height);
+  return [cx, cy];
+}
+
+root.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  root.setPointerCapture(e.pointerId);
+  const [sx, sy] = pointerToSvg(e);
+  if (sx >= PAD && sx <= SVG_SIZE - PAD && sy >= PAD && sy <= SVG_SIZE - PAD) {
+    const [x, y] = svgToData(sx, sy);
+    updateFromXY(x, y);
+  }
+});
+root.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const [sx, sy] = pointerToSvg(e);
+  const sxc = clamp(sx, PAD, SVG_SIZE - PAD);
+  const syc = clamp(sy, PAD, SVG_SIZE - PAD);
+  const [x, y] = svgToData(sxc, syc);
+  updateFromXY(x, y);
+});
+root.addEventListener('pointerup', () => { dragging = false; });
+root.addEventListener('pointercancel', () => { dragging = false; });
+
+/* ============================================================
+   INPUT HANDLERS
+   ============================================================ */
+
+['uab','ubc','uca'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    const Uab = parseFloat(document.getElementById('uab').value);
+    const Ubc = parseFloat(document.getElementById('ubc').value);
+    const Uca = parseFloat(document.getElementById('uca').value);
+    if (Number.isFinite(Uab) && Uab > 0 && Number.isFinite(Ubc) && Number.isFinite(Uca)) {
+      updateFromVoltages(Uab, Ubc, Uca, { skipInputs: true });
+    }
+  });
+});
+
+document.querySelectorAll('button[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const p = btn.getAttribute('data-preset');
+    const presets = {
+      'balanced':       [380, 380, 380],
+      '380-360-370':    [380, 360, 370],
+      '400-380-360':    [400, 380, 360],
+      '6kv':            [6300, 5950, 6100],
+    };
+    const [a, b, c] = presets[p];
+    updateFromVoltages(a, b, c);
+  });
+});
+document.getElementById('reset-btn').addEventListener('click', () => {
+  updateFromVoltages(380, 380, 380);
+});
+
+/* ============================================================
+   INITIAL RENDER
+   ============================================================ */
+
+drawChart();
+// Start slightly off-balance so the chart looks alive
+updateFromVoltages(380, 372, 388);
+</script>
+</body>
+</html>
