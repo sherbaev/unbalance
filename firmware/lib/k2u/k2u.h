@@ -19,6 +19,7 @@ struct Unbalance {
   float u1;     // positive-sequence magnitude, V
   float u2;     // negative-sequence magnitude, V
   float u0;     // zero-sequence magnitude, V
+  float phi1;   // argument of the positive-sequence phasor, deg
 };
 
 // Inputs are the three phase-to-neutral RMS magnitudes and their phase angles in
@@ -52,6 +53,8 @@ inline Unbalance compute(float ua, float aa, float ub, float ab, float uc, float
   r.u1 = std::sqrt(u1R * u1R + u1I * u1I);
   r.u2 = std::sqrt(u2R * u2R + u2I * u2I);
   r.u0 = std::sqrt(u0R * u0R + u0I * u0I);
+
+  r.phi1 = std::atan2(u1I, u1R) * 180.0f / 3.14159265358979323846f;
 
   r.k2u = (r.u1 > 1.0f) ? (r.u2 / r.u1 * 100.0f) : 0.0f;
   r.k0u = (r.u1 > 1.0f) ? (r.u0 / r.u1 * 100.0f) : 0.0f;

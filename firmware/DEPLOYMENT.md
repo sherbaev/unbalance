@@ -75,16 +75,22 @@ Three things, in this order. The third one is the one people skip and regret.
 meter, adjust `UGAIN` in `src/main.cpp` until the reading matches. Repeat per
 channel if they differ.
 
-**2. Zero the phase angles.** Feed all three voltage inputs *from the same
-transformer* — literally the same secondary into inputs 1, 2 and 3. Every phase
-is now identical, so the chip should report identical angles. Whatever it
-actually reports is the fixed offset of your three input chains. Put those three
-numbers into `ANGLE_OFFSET[]` and reflash.
+**2. Angle-zero calibration (automatic).** Flash the final firmware
+(`flash_sim_mac.command`, option 2). Plug the node into the calibration cable (a wall
+plug whose phase feeds L1, L2 *and* L3 of a 5-pin CEE socket, through a 30 mA RCD;
+build guide in the project docs). Within 30 s the node sees B and C near 0° instead of
+±120°, shows CALIBRATE and sends one raw summary per minute on `k2u/<DEV_ID>/calib`.
+After a 30-min warm-up and 20 measuring minutes, k2u.uz computes the offsets
+(transformer + divider + filter + chip, per channel), stores a calibration record and
+sends them back, retained, on `k2u/<DEV_ID>/cmd`. The node keeps them in flash,
+confirms on `k2u/<DEV_ID>/ack`, shows CALIBRATED, and every packet then carries the
+`calib_id`. Optional: type a true-RMS multimeter reading of the socket on the device page
+during the test to set the absolute voltage scale. No Wi-Fi at the bench: option 3
+computes the same offsets from `/k2u/CAL_<date>.csv` on the SD card. Repeat on the cable
+after the 30-day campaign to measure the drift (the device page shows it).
 
-This one step removes transformer mismatch, input-stage differences and
-component tolerance together. It matters because a **1° error costs 0.58 % of
-K₂U** against a 2 % limit — the single largest error term in the whole
-instrument, and it takes ten minutes to remove.
+This step matters because a **1° error costs 0.58 % of K₂U** against a 2 % limit:
+the single largest error term in the whole instrument.
 
 **3. Soak it for 48 hours on your desk.** Full assembly, SD card in, logging.
 Then check: are there exactly 172,800 rows? Any gaps? Did the daily file roll
