@@ -43,6 +43,7 @@
 #include <Wire.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <HTTPClient.h>
 #include <MQTT.h>
 #include <ArduinoJson.h>
 #include <RTClib.h>
@@ -84,7 +85,7 @@ static const char *NODE_TYPE  = "PHASOR";
 #else
   static const bool IS_SIMULATED = false;
 #endif
-static const char *FW_VERSION = "gen2-phasor-2";
+static const char *FW_VERSION = "gen2-phasor-3";
 
 // ------------------------------------------------------------------- constants
 static const int PIN_ATM_CS = 5;
@@ -113,13 +114,13 @@ static const unsigned short PGA_GAIN  = 21;      // 21 = 1x
 static const unsigned short IGAIN     = 25498;   // current inputs are grounded on v1.2
 
 // ------------------------------------------------ node identity (NVS namespace "k2ucfg")
-struct NodeCfg { char devId[41]; char siteId[41]; char mqttHost[65]; uint16_t mqttPort; char mqttPass[65]; char pop[17]; };
+struct NodeCfg { char devId[41]; char siteId[41]; char mqttHost[65]; uint16_t mqttPort; char mqttPass[65]; char pop[17]; char apiHost[65]; };
 static NodeCfg cfg;
 static bool haveCfg = false;                     // device id + broker password present
 static void loadConfig() {
   Preferences c; c.begin("k2ucfg", true);
   String dev = c.getString("dev", ""), site = c.getString("site", ""), host = c.getString("host", "k2u.uz");
-  String pass = c.getString("pass", ""), pop = c.getString("pop", "");
+  String pass = c.getString("pass", ""), pop = c.getString("pop", ""), api = c.getString("api", "k2u.uz");
   uint16_t port = c.getUShort("port", 8883);
   c.end();
 #ifdef DEV_ID
@@ -130,6 +131,7 @@ static void loadConfig() {
   strlcpy(cfg.mqttHost, host.c_str(), sizeof(cfg.mqttHost));
   strlcpy(cfg.mqttPass, pass.c_str(), sizeof(cfg.mqttPass));
   strlcpy(cfg.pop, pop.length() ? pop.c_str() : "k2u-setup", sizeof(cfg.pop));
+  strlcpy(cfg.apiHost, api.length() ? api.c_str() : "k2u.uz", sizeof(cfg.apiHost));
   cfg.mqttPort = port;
   haveCfg = cfg.devId[0] && cfg.mqttPass[0];
 }
@@ -571,6 +573,8 @@ static void serviceSerialUpload() {
     Preferences c; c.begin("k2ucfg", false);
     c.putString("dev", dev); c.putString("site", site); c.putString("pass", pass);
     c.putString("host", host); c.putUShort("port", port); c.putString("pop", pop);
+    const char *api = d["api_host"] | "";        // optional: web API for the calibration check
+    if (api[0] && strlen(api) <= 64) c.putString("api", api);
     c.end();
     const char *ssid = d["wifi_ssid"] | "";     // optional: e.g. the workshop Wi-Fi for calibration
     if (ssid[0]) { WiFi.persistent(true); WiFi.begin(ssid, d["wifi_pass"] | ""); }
@@ -824,40 +828,122 @@ static void stopCalibration() {
   aggReset(t - (t % AGG_SECONDS));                      // no window mixes cable and grid seconds
   logEvent("CAL", "three-phase supply again: calibration mode left");
 }
+// A calibration result from the backend: MQTT k2u/<dev>/cmd (retained) or the HTTPS check.
+// Checks the limits, stores a CHANGED result in flash (NVS "k2u"), and queues the ack.
+// Flash wins over calibration.h at every start, so the node always runs with the last result.
+static void applyCalibration(JsonDocument &d, bool ackAlways, const char *via) {
+  const char *id = d["calib_id"] | "";
+  JsonArrayConst a = d["angle_offset"], u = d["u_scale"];
+  bool ok = strcmp(d["dev_id"] | "", cfg.devId) == 0 && strlen(id) > 0 && strlen(id) < sizeof(calId)
+            && a.size() == 3 && u.size() == 3;
+  float na[3], nu[3];
+  for (int i = 0; ok && i < 3; i++) {
+    na[i] = a[i] | NAN; nu[i] = u[i] | NAN;
+    ok = isfinite(na[i]) && isfinite(nu[i]) && fabsf(na[i]) <= 10.0f && nu[i] >= 0.8f && nu[i] <= 1.25f;
+  }
+  bool changed = ok && strcmp(id, calId) != 0;
+  if (ackAlways || changed || !ok) {
+    strlcpy(ackId, id, sizeof(ackId)); ackOk = ok; ackPending = true;
+  }
+  if (!ok) { strlcpy(ackErr, "values out of range", sizeof(ackErr)); return; }
+  ackErr[0] = 0;
+  if (changed) {
+    memcpy(calAng, na, sizeof(calAng)); memcpy(calU, nu, sizeof(calU)); strlcpy(calId, id, sizeof(calId));
+    prefs.putBytes("calAng", calAng, sizeof(calAng));
+    prefs.putBytes("calU", calU, sizeof(calU));
+    prefs.putString("calId", calId);
+    char msg[80]; snprintf(msg, sizeof(msg), "%s (via %s)", calId, via);
+    logEvent("CAL", msg);
+    Serial.printf("# calibration %s applied via %s: B %+.3f C %+.3f deg\n", calId, via, calAng[1], calAng[2]);
+  }
+  // a NEW result for this cable session (the retained old one also arrives on connect)
+  uint32_t issued = parseIsoUtc(d["issued_at"] | "");
+  if (calState == CAL_RUN && strcmp(id, calIdAtStart) != 0 && (calStartUtc == 0 || issued + 120 >= calStartUtc)) {
+    calState = CAL_DONE;
+    strlcpy(calMsg, calId, sizeof(calMsg));
+  }
+}
+
 // Backend -> node on k2u/<cfg.devId>/cmd. Never publishes here (see ackPending).
 static void onMqttMessage(String &topic, String &payload) {
   JsonDocument d;
   if (deserializeJson(d, payload)) return;
   const char *cmd = d["cmd"] | "";
   if (strcmp(cmd, "set_calibration") == 0) {
-    const char *id = d["calib_id"] | "";
-    JsonArrayConst a = d["angle_offset"], u = d["u_scale"];
-    bool ok = strcmp(d["dev_id"] | "", cfg.devId) == 0 && strlen(id) > 0 && strlen(id) < sizeof(calId)
-              && a.size() == 3 && u.size() == 3;
-    float na[3], nu[3];
-    for (int i = 0; ok && i < 3; i++) {
-      na[i] = a[i] | NAN; nu[i] = u[i] | NAN;
-      ok = isfinite(na[i]) && isfinite(nu[i]) && fabsf(na[i]) <= 10.0f && nu[i] >= 0.8f && nu[i] <= 1.25f;
-    }
-    strlcpy(ackId, id, sizeof(ackId)); ackOk = ok; ackPending = true;
-    if (!ok) { strlcpy(ackErr, "values out of range", sizeof(ackErr)); return; }
-    ackErr[0] = 0;
-    if (strcmp(id, calId) != 0) {
-      memcpy(calAng, na, sizeof(calAng)); memcpy(calU, nu, sizeof(calU)); strlcpy(calId, id, sizeof(calId));
-      prefs.putBytes("calAng", calAng, sizeof(calAng));
-      prefs.putBytes("calU", calU, sizeof(calU));
-      prefs.putString("calId", calId);
-      logEvent("CAL", calId);
-    }
-    // a NEW result for this cable session (the retained old one also arrives on connect)
-    uint32_t issued = parseIsoUtc(d["issued_at"] | "");
-    if (calState == CAL_RUN && strcmp(id, calIdAtStart) != 0 && (calStartUtc == 0 || issued + 120 >= calStartUtc)) {
-      calState = CAL_DONE;
-      strlcpy(calMsg, calId, sizeof(calMsg));
-    }
+    applyCalibration(d, true, "mqtt");
   } else if (strcmp(cmd, "calibration_failed") == 0 && calState == CAL_RUN) {
     calState = CAL_FAILED;
     strlcpy(calMsg, d["reason"] | "failed", sizeof(calMsg));
+  }
+}
+
+// ---- calibration check over HTTPS: GET https://<apiHost>/api/calibration/<dev>/active
+// At the first Wi-Fi connection after start-up and then every 6 h. Runs in its own task on
+// core 0 so the 1 Hz sampling on core 1 never waits for the TLS handshake. Backup path to
+// the retained MQTT command (e.g. after a broker reset); a failed check changes nothing.
+static const uint32_t CAL_CHECK_PERIOD_MS = 6UL * 3600UL * 1000UL;
+static const uint32_t CAL_CHECK_RETRY_MS  = 10UL * 60UL * 1000UL;
+static volatile bool calFetchBusy = false, calFetchReady = false;
+static volatile int  calFetchCode = 0;
+static char     calFetchBody[640];
+static uint32_t calCheckAt = 0;                 // 0: as soon as Wi-Fi is up
+static bool     calCheckedOnce = false;
+
+static void calFetchTask(void *) {
+  {
+    WiFiClientSecure c;
+    c.setCACert(WEB_CA_ROOTS);
+    HTTPClient h;
+    h.setTimeout(10000); h.setConnectTimeout(10000); h.setReuse(false);
+    char url[180];
+    snprintf(url, sizeof(url), "https://%s/api/calibration/%s/active", cfg.apiHost, cfg.devId);
+    int code = -1;
+    if (h.begin(c, url)) {
+      h.addHeader("Accept", "application/json");
+      h.setUserAgent(String("k2u-node/") + FW_VERSION);
+      code = h.GET();
+      if (code == 200) {
+        String b = h.getString();
+        if (b.length() < sizeof(calFetchBody)) strlcpy(calFetchBody, b.c_str(), sizeof(calFetchBody));
+        else code = -2;
+      }
+      h.end();
+    }
+    calFetchCode = code;
+    calFetchReady = true;
+  }                                              // client and TLS context freed here
+  calFetchBusy = false;
+  vTaskDelete(NULL);
+}
+
+static void serviceCalCheck() {
+  if (calFetchReady) {                           // result of the last check (read on core 1)
+    calFetchReady = false;
+    if (calFetchCode == 200) {
+      JsonDocument d;
+      if (!deserializeJson(d, calFetchBody)) {
+        if (d["calib_id"].is<const char *>()) applyCalibration(d, false, "api");
+        else Serial.println(F("# calibration check: none on the server yet"));
+      }
+      calCheckAt = millis() + CAL_CHECK_PERIOD_MS;
+    } else {
+      Serial.printf("# calibration check failed (%d), retry in 10 min\n", (int)calFetchCode);
+      calCheckAt = millis() + CAL_CHECK_RETRY_MS;
+    }
+  }
+#ifdef SIMULATE
+  return;                                        // simulator: keeps its own fixed calibration
+#endif
+  if (!haveCfg || calFetchBusy || WiFi.status() != WL_CONNECTED || !cfg.apiHost[0]) return;
+  if (calCheckedOnce && (int32_t)(millis() - calCheckAt) < 0) return;
+  if (calState == CAL_RUN) return;               // on the cable: the result comes over MQTT
+  if (ESP.getFreeHeap() < 60000) { calCheckAt = millis() + CAL_CHECK_RETRY_MS; calCheckedOnce = true; return; }
+  calCheckedOnce = true;
+  calCheckAt = millis() + CAL_CHECK_PERIOD_MS;   // replaced when the result arrives
+  calFetchBusy = true;
+  if (xTaskCreatePinnedToCore(calFetchTask, "calcheck", 12288, NULL, 1, NULL, 0) != pdPASS) {
+    calFetchBusy = false;
+    calCheckAt = millis() + CAL_CHECK_RETRY_MS;
   }
 }
 static void serviceAck() {
@@ -1047,6 +1133,7 @@ void loop() {
   serviceProvisioning();                  // Bluetooth Wi-Fi setup (QR on the box)
   serviceNetwork();
   serviceAck();
+  serviceCalCheck();                      // ask k2u.uz which calibration to run with
   if (calState == CAL_OFF) drainOutbox(150);   // backlog goes out between the 1 Hz samples
 
   if ((int32_t)(millis() - nextLog) < 0) { delay(5); return; }
